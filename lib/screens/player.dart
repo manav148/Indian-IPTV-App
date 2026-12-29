@@ -445,6 +445,7 @@ class _PlayerState extends State<Player> {
               _PlayerActionButton(
                 icon: Icons.fullscreen_exit_rounded,
                 label: 'Exit',
+                autofocus: true,
                 onPressed: _toggleFullscreen,
               ),
             ],
@@ -577,6 +578,7 @@ class _PlayerState extends State<Player> {
             icon: _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
             label: _isPlaying ? 'Pause' : 'Play',
             isPrimary: true,
+            autofocus: true,
             onPressed: _isLoading || _hasError ? null : _togglePlayPause,
           ),
           const SizedBox(width: 8),
@@ -706,12 +708,14 @@ class _PlayerActionButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isPrimary;
+  final bool autofocus;
 
   const _PlayerActionButton({
     required this.icon,
     required this.label,
     required this.onPressed,
     this.isPrimary = false,
+    this.autofocus = false,
   });
 
   @override
@@ -733,6 +737,7 @@ class _PlayerActionButtonState extends State<_PlayerActionButton> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        autofocus: widget.autofocus,
         onTap: widget.onPressed,
         borderRadius: BorderRadius.circular(10),
         onFocusChange: (focused) {
