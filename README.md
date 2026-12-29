@@ -2,19 +2,36 @@
 
 Watch 500+ live india TV channels with **IPTV Android Application**
 
-[**Download Latest APK From Release**](https://github.com/kananinirav/iptv-indian-app/releases/)
+## [Download Latest APK From Release](https://github.com/kananinirav/iptv-indian-app/releases/)
 
-[**Watch Sports TV Channels Online With SPORTS PULSE TV**](https://sports-tv-channels.click/)
+- [Mobile APK Download Link](https://github.com/kananinirav/Indian-IPTV-App/releases/download/v2.1.0/iptv-mobile.apk)
+- [Android TV APK Download Link](https://github.com/kananinirav/Indian-IPTV-App/releases/download/v2.1.0/iptv-android-tv.apk)
 
-## Feature
+## Disclaimer 📢
 
-- 500+ live Tv Channels
-- Search Channels
-- Full Screen View
+> [!IMPORTANT]
+> - This app is a simple M3U streaming player.
+> - It does not host or provide any media content.
+> - All streams come from third-party sources.
+> - The developer is not responsible for the legality or availability of external content.
+
+## Credits
+
+[Channel Source](https://github.com/iptv-org/iptv)
+
+## Features
+
+- **Unified Android Mobile & Android TV Support**: Single codebase with Leanback launcher support, D-pad remote focus navigation, and responsive Grid/List layouts
+- **Smart Channel Clubbing**: Automatically groups duplicate, SD/HD, and multi-server feeds of the same channel into one clean entry
+- **Stream Option Selector**: Choose which resolution/server stream a channel uses before playing or switch streams live inside the player with one-tap "Try Next Stream" recovery
+- **Instant Global & Category Search**: Real-time relevance-ranked search across channels, categories, quality tags, and servers with HD, Multi-Stream, Favorites, and Sort filters
+- **Modern Dark Cinema UI**: Sleek Material 3 dark theme with crisp logos/monogram badges and full-screen live playback with `#EXTVLCOPT` header support
 
 <h3 align="center">"I strongly advise against publishing it on the Play Store as it may result in the suspension of your account due to Google's privacy policy."</h3>
 
 ## Sample Image
+
+### Android Mobile
 
 <p float="left">
   <img src="./images/1.png" width="200" height='411' />
@@ -23,16 +40,14 @@ Watch 500+ live india TV channels with **IPTV Android Application**
   <img src="./images/5.png" width="200" height='411' />
 </p>
 
+### Android TV
+
+<p float="left">
+  <img src="./images/tv-1.png" width="400" height='233' />
+  <img src="./images/tv-2.png" width="400" height='233' />
+</p>
+
 **If you find this helpful, please give a star to this repository and share it with your friends. Your support is greatly appreciated!**
-
-## Disclaimer 📢
-
-- IPTV operates as a simple m3u streaming player.
-- Any issues regarding internet regulations should be addressed directly to the source website. The developer assumes no legal responsibility.
-
-## Credits
-
-[Channel Source](https://github.com/aniketda/iptv2050)
 
 ## Star History
 
@@ -48,7 +63,6 @@ Please Feel free to contribute by submitting a Pull Request!
 
 ![gif](https://media.giphy.com/media/gTURHJs4e2Ies/giphy.gif)
 
-<a href="https://www.buymeacoffee.com/kananinirav" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 <a href="https://paypal.me/kananinirav?country.x=IN&locale.x=en_GB" target="_blank"><img src="https://littlepeopleuk.org/images/Fundraising/paypal.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
 ## Visitors Count
