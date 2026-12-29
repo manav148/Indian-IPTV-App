@@ -2,10 +2,9 @@
 
 Watch 500+ live india TV channels with **IPTV Android Application**
 
-## [Download Latest APK From Release](https://github.com/kananinirav/iptv-indian-app/releases/)
+## [Download Latest APK From Release](https://github.com/manav148/Indian-IPTV-App/releases/latest)
 
-- [Mobile APK Download Link](https://github.com/kananinirav/Indian-IPTV-App/releases/download/v2.1.0/iptv-mobile.apk)
-- [Android TV APK Download Link](https://github.com/kananinirav/Indian-IPTV-App/releases/download/v2.1.0/iptv-android-tv.apk)
+- [Universal APK Download Link (Android Mobile & Android TV)](https://github.com/manav148/Indian-IPTV-App/releases/latest/download/indian-iptv-mobile-tv.apk)
 
 ## Disclaimer 📢
 
