@@ -22,7 +22,10 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   final ChannelsProvider _channelsProvider = ChannelsProvider();
   final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode();
+  late final FocusNode _searchFocusNode;
+  final FocusNode _searchButtonFocusNode = FocusNode();
+  final FocusNode _categoriesFocusNode = FocusNode();
+  final FocusNode _resultsFocusNode = FocusNode();
 
   List<StreamSource> _streamSources = [];
   StreamSource? _selectedSource; // null represents "All Categories"
@@ -32,6 +35,7 @@ class _HomeState extends State<Home> {
   ChannelSort _activeSort = ChannelSort.alphabetical;
   bool? _userGridPreference;
 
+  bool _isEditingSearch = false;
   bool _isLoadingSources = true;
   bool _isLoadingChannels = false;
   String? _errorMessage;
@@ -40,6 +44,8 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode = FocusNode(onKeyEvent: _handleSearchTextFieldKey);
+    _searchFocusNode.addListener(_onSearchFocusChanged);
     _initialize();
   }
 
@@ -47,9 +53,92 @@ class _HomeState extends State<Home> {
   void dispose() {
     _debounceTimer?.cancel();
     _searchController.dispose();
+    _searchFocusNode.removeListener(_onSearchFocusChanged);
     _searchFocusNode.dispose();
+    _searchButtonFocusNode.dispose();
+    _categoriesFocusNode.dispose();
+    _resultsFocusNode.dispose();
     _channelsProvider.dispose();
     super.dispose();
+  }
+
+  void _onSearchFocusChanged() {
+    if (!_searchFocusNode.hasFocus && _isEditingSearch && mounted) {
+      setState(() => _isEditingSearch = false);
+    }
+  }
+
+  void _startEditingSearch() {
+    if (_isEditingSearch) {
+      _searchFocusNode.requestFocus();
+      return;
+    }
+    setState(() => _isEditingSearch = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _searchFocusNode.requestFocus();
+      }
+    });
+  }
+
+  bool _focusFirstFocusableDescendant(FocusNode container) {
+    for (final node in container.descendants) {
+      if (node.canRequestFocus && !node.skipTraversal) {
+        node.requestFocus();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _stopEditingSearch({
+    bool moveDown = false,
+    bool moveUp = false,
+    bool jumpToResults = false,
+  }) {
+    if (_isEditingSearch) {
+      setState(() => _isEditingSearch = false);
+    }
+    _searchFocusNode.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (jumpToResults && _filteredChannels.isNotEmpty) {
+        if (_focusFirstFocusableDescendant(_resultsFocusNode)) return;
+      }
+      if (moveDown) {
+        if (_focusFirstFocusableDescendant(_categoriesFocusNode)) return;
+        if (_focusFirstFocusableDescendant(_resultsFocusNode)) return;
+        FocusScope.of(context).focusInDirection(TraversalDirection.down);
+      } else if (moveUp) {
+        _searchButtonFocusNode.requestFocus();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            FocusScope.of(context).focusInDirection(TraversalDirection.up);
+          }
+        });
+      } else {
+        _searchButtonFocusNode.requestFocus();
+      }
+    });
+  }
+
+  KeyEventResult _handleSearchTextFieldKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowDown) {
+      _stopEditingSearch(moveDown: true);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      _stopEditingSearch(moveUp: true);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
+      _stopEditingSearch();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   Future<void> _initialize() async {
@@ -433,45 +522,56 @@ class _HomeState extends State<Home> {
     required bool isWide,
     required double horizontalPadding,
   }) {
-    final hasQuery = _searchController.text.trim().isNotEmpty;
+    final query = _searchController.text;
+    final hasQuery = query.trim().isNotEmpty;
+    final hintText = isWide
+        ? 'Search channels, HD, language, sports, or server...'
+        : 'Search channels, HD, server...';
 
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontalPadding, 4, horizontalPadding, 10),
-      child: Focus(
-        skipTraversal: true,
-        onKeyEvent: (node, event) {
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.escape &&
-              _searchFocusNode.hasFocus) {
-            _searchFocusNode.unfocus();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: TextField(
-          controller: _searchController,
-          focusNode: _searchFocusNode,
-          onChanged: _onSearchChanged,
-          textInputAction: TextInputAction.search,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 15,
-          ),
-          decoration: InputDecoration(
-            hintText: isWide
-                ? 'Search channels, HD, language, sports, or server...'
-                : 'Search channels, HD, server...',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: hasQuery
-                ? IconButton(
-                    tooltip: 'Clear search',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: _clearSearch,
-                  )
-                : null,
-          ),
-        ),
-      ),
+      child: _isEditingSearch
+          ? TextField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              autofocus: true,
+              onChanged: _onSearchChanged,
+              onSubmitted: (_) => _stopEditingSearch(jumpToResults: true),
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+              ),
+              decoration: InputDecoration(
+                hintText: hintText,
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (hasQuery)
+                      IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
+                    IconButton(
+                      tooltip: 'Done searching',
+                      icon: const Icon(Icons.check_rounded),
+                      onPressed: () =>
+                          _stopEditingSearch(jumpToResults: hasQuery),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : _FocusableSearchTrigger(
+              focusNode: _searchButtonFocusNode,
+              query: query,
+              hintText: hintText,
+              isWide: isWide,
+              onActivate: _startEditingSearch,
+              onClear: hasQuery ? _clearSearch : null,
+            ),
     );
   }
 
@@ -487,93 +587,103 @@ class _HomeState extends State<Home> {
       children: [
         // Stream Categories Row
         if (_streamSources.isNotEmpty)
-          SizedBox(
-            height: 40,
+          FocusTraversalGroup(
+            child: Focus(
+              focusNode: _categoriesFocusNode,
+              canRequestFocus: false,
+              skipTraversal: true,
+              child: SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  children: [
+                    FocusablePill(
+                      label: 'All Categories',
+                      icon: Icons.public_rounded,
+                      selected: _selectedSource == null,
+                      onPressed: () {
+                        if (_selectedSource != null) {
+                          _selectSource(null);
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    ..._streamSources.asMap().entries.map(
+                      (entry) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FocusablePill(
+                          label: entry.value.name,
+                          icon: _iconForCategory(entry.value.name),
+                          selected: _selectedSource == entry.value,
+                          autofocus: entry.key == 0,
+                          onPressed: () {
+                            if (_selectedSource != entry.value) {
+                              _selectSource(entry.value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        // Quick Filter Chips Row + Result count
+        FocusTraversalGroup(
+          child: SizedBox(
+            height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
               children: [
                 FocusablePill(
-                  label: 'All Categories',
-                  icon: Icons.public_rounded,
-                  selected: _selectedSource == null,
+                  label: 'All',
+                  selected: _activeFilter == ChannelFilter.all,
+                  activeColor: AppColors.cyan,
                   onPressed: () {
-                    if (_selectedSource != null) {
-                      _selectSource(null);
-                    }
+                    setState(() => _activeFilter = ChannelFilter.all);
+                    _applyFilters();
                   },
                 ),
                 const SizedBox(width: 8),
-                ..._streamSources.map(
-                  (source) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FocusablePill(
-                      label: source.name,
-                      icon: _iconForCategory(source.name),
-                      selected: _selectedSource == source,
-                      onPressed: () {
-                        if (_selectedSource != source) {
-                          _selectSource(source);
-                        }
-                      },
-                    ),
-                  ),
+                FocusablePill(
+                  label: 'HD / 4K',
+                  icon: Icons.hd_rounded,
+                  selected: _activeFilter == ChannelFilter.hd,
+                  activeColor: AppColors.cyan,
+                  onPressed: () {
+                    setState(() => _activeFilter = ChannelFilter.hd);
+                    _applyFilters();
+                  },
+                ),
+                const SizedBox(width: 8),
+                FocusablePill(
+                  label: 'Multi-Stream',
+                  icon: Icons.layers_rounded,
+                  selected: _activeFilter == ChannelFilter.multiStream,
+                  activeColor: AppColors.cyan,
+                  onPressed: () {
+                    setState(() => _activeFilter = ChannelFilter.multiStream);
+                    _applyFilters();
+                  },
+                ),
+                const SizedBox(width: 8),
+                FocusablePill(
+                  label: 'Favorites',
+                  icon: Icons.star_rounded,
+                  badge: favoriteCount > 0 ? '$favoriteCount' : null,
+                  selected: _activeFilter == ChannelFilter.favorites,
+                  activeColor: AppColors.amber,
+                  onPressed: () {
+                    setState(() => _activeFilter = ChannelFilter.favorites);
+                    _applyFilters();
+                  },
                 ),
               ],
             ),
-          ),
-        const SizedBox(height: 8),
-        // Quick Filter Chips Row + Result count
-        SizedBox(
-          height: 38,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            children: [
-              FocusablePill(
-                label: 'All',
-                selected: _activeFilter == ChannelFilter.all,
-                activeColor: AppColors.cyan,
-                onPressed: () {
-                  setState(() => _activeFilter = ChannelFilter.all);
-                  _applyFilters();
-                },
-              ),
-              const SizedBox(width: 8),
-              FocusablePill(
-                label: 'HD / 4K',
-                icon: Icons.hd_rounded,
-                selected: _activeFilter == ChannelFilter.hd,
-                activeColor: AppColors.cyan,
-                onPressed: () {
-                  setState(() => _activeFilter = ChannelFilter.hd);
-                  _applyFilters();
-                },
-              ),
-              const SizedBox(width: 8),
-              FocusablePill(
-                label: 'Multi-Stream',
-                icon: Icons.layers_rounded,
-                selected: _activeFilter == ChannelFilter.multiStream,
-                activeColor: AppColors.cyan,
-                onPressed: () {
-                  setState(() => _activeFilter = ChannelFilter.multiStream);
-                  _applyFilters();
-                },
-              ),
-              const SizedBox(width: 8),
-              FocusablePill(
-                label: 'Favorites',
-                icon: Icons.star_rounded,
-                badge: favoriteCount > 0 ? '$favoriteCount' : null,
-                selected: _activeFilter == ChannelFilter.favorites,
-                activeColor: AppColors.amber,
-                onPressed: () {
-                  setState(() => _activeFilter = ChannelFilter.favorites);
-                  _applyFilters();
-                },
-              ),
-            ],
           ),
         ),
         if (!_isLoadingChannels && !_isLoadingSources && _errorMessage == null)
@@ -729,44 +839,51 @@ class _HomeState extends State<Home> {
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.accent,
-      backgroundColor: AppColors.surfaceElevated,
-      onRefresh: () => _selectSource(_selectedSource, forceRefresh: true),
-      child: isGridMode
-          ? GridView.builder(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                6,
-                horizontalPadding,
-                24,
-              ),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.96,
-              ),
-              itemCount: _filteredChannels.length,
-              itemBuilder: (context, index) => _buildChannelItem(
-                _filteredChannels[index],
-                isGridMode: true,
-              ),
-            )
-          : ListView.separated(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                6,
-                horizontalPadding,
-                24,
-              ),
-              itemCount: _filteredChannels.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) => _buildChannelItem(
-                _filteredChannels[index],
-                isGridMode: false,
-              ),
-            ),
+    return FocusTraversalGroup(
+      child: Focus(
+        focusNode: _resultsFocusNode,
+        canRequestFocus: false,
+        skipTraversal: true,
+        child: RefreshIndicator(
+          color: AppColors.accent,
+          backgroundColor: AppColors.surfaceElevated,
+          onRefresh: () => _selectSource(_selectedSource, forceRefresh: true),
+          child: isGridMode
+              ? GridView.builder(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    6,
+                    horizontalPadding,
+                    24,
+                  ),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.96,
+                  ),
+                  itemCount: _filteredChannels.length,
+                  itemBuilder: (context, index) => _buildChannelItem(
+                    _filteredChannels[index],
+                    isGridMode: true,
+                  ),
+                )
+              : ListView.separated(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    6,
+                    horizontalPadding,
+                    24,
+                  ),
+                  itemCount: _filteredChannels.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => _buildChannelItem(
+                    _filteredChannels[index],
+                    isGridMode: false,
+                  ),
+                ),
+        ),
+      ),
     );
   }
 
@@ -952,6 +1069,134 @@ class _SortOptionTileState extends State<_SortOptionTile> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FocusableSearchTrigger extends StatefulWidget {
+  final FocusNode focusNode;
+  final String query;
+  final String hintText;
+  final bool isWide;
+  final VoidCallback onActivate;
+  final VoidCallback? onClear;
+
+  const _FocusableSearchTrigger({
+    required this.focusNode,
+    required this.query,
+    required this.hintText,
+    required this.isWide,
+    required this.onActivate,
+    this.onClear,
+  });
+
+  @override
+  State<_FocusableSearchTrigger> createState() =>
+      _FocusableSearchTriggerState();
+}
+
+class _FocusableSearchTriggerState extends State<_FocusableSearchTrigger> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasQuery = widget.query.trim().isNotEmpty;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              focusNode: widget.focusNode,
+              onTap: widget.onActivate,
+              borderRadius: BorderRadius.circular(14),
+              onFocusChange: (focused) {
+                if (_focused != focused) setState(() => _focused = focused);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 130),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                decoration: BoxDecoration(
+                  color: _focused
+                      ? AppColors.surfaceHighlight
+                      : AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _focused ? AppColors.cyan : AppColors.border,
+                    width: _focused ? 2.0 : 1.0,
+                  ),
+                  boxShadow: _focused
+                      ? [
+                          BoxShadow(
+                            color: AppColors.cyan.withAlpha(64),
+                            blurRadius: 14,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: _focused
+                          ? AppColors.cyan
+                          : AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        hasQuery ? widget.query : widget.hintText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: hasQuery
+                              ? AppColors.textPrimary
+                              : AppColors.textMuted,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    if (_focused && widget.isWide) ...[
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.cyanSoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'Press OK to type',
+                          style: TextStyle(
+                            color: AppColors.cyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (widget.onClear != null) ...[
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            tooltip: 'Clear search',
+            icon: Icons.close_rounded,
+            onPressed: widget.onClear,
+          ),
+        ],
+      ],
     );
   }
 }
