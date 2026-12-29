@@ -19,11 +19,13 @@ Watch 500+ live india TV channels with **IPTV Android Application**
 
 [Channel Source](https://github.com/iptv-org/iptv)
 
-## Feature
+## Features
 
-- 500+ live Tv Channels
-- Search Channels
-- Full Screen View
+- **Unified Android Mobile & Android TV Support**: Single codebase with Leanback launcher support, D-pad remote focus navigation, and responsive Grid/List layouts
+- **Smart Channel Clubbing**: Automatically groups duplicate, SD/HD, and multi-server feeds of the same channel into one clean entry
+- **Stream Option Selector**: Choose which resolution/server stream a channel uses before playing or switch streams live inside the player with one-tap "Try Next Stream" recovery
+- **Instant Global & Category Search**: Real-time relevance-ranked search across channels, categories, quality tags, and servers with HD, Multi-Stream, Favorites, and Sort filters
+- **Modern Dark Cinema UI**: Sleek Material 3 dark theme with crisp logos/monogram badges and full-screen live playback with `#EXTVLCOPT` header support
 
 <h3 align="center">"I strongly advise against publishing it on the Play Store as it may result in the suspension of your account due to Google's privacy policy."</h3>
 
